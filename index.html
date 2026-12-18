@@ -208,10 +208,16 @@
   }
   #crew { list-style: none; padding: 0; display: grid; gap: 8px }
   #crew li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 12px; background: #111726; border-left: 4px solid var(--blue) }
+  #crew li.vote-overdue { border-color: var(--error); background: #321b2a; outline: 1px solid var(--error) }
+  .vote-overdue .vote-status { color: var(--error) }
   .crew-name { overflow-wrap: anywhere; min-width: 0 }
   .vote-status { flex-shrink: 0; max-width: 50%; overflow-wrap: anywhere; color: var(--gold); font: 700 13px/1.5 monospace }
   .host-actions { display: flex; gap: 12px; flex-wrap: wrap }
   .host-actions button { width: auto; margin: 12px 0 0 }
+  .host-timer { flex-basis: 100%; padding: 16px; border: 1px solid #63708d; border-radius: 4px }
+  .host-timer p { margin: 0; line-height: 1.6 }
+  .host-timer [role="timer"] { color: var(--gold); font: 800 24px/1.5 monospace; font-variant-numeric: tabular-nums }
+  #timer-announcement { color: #b5bfd5; font-size: 13px }
   footer { display: flex; justify-content: space-between; gap: 16px; color: #abb7ce; margin-top: 32px; padding-top: 18px; border-top: 8px solid var(--blue); border-radius: 0 20px 0 0; font: 11px/1.6 monospace; letter-spacing: .08em }
   [hidden] { display: none !important }
   @media (max-width: 1050px) {
@@ -343,6 +349,12 @@
       <div id="host-actions" class="host-actions" hidden>
         <button id="reveal-votes" type="button">Reveal estimates</button>
         <button id="reset-votes" type="button">Reset votes</button>
+        <button id="start-timer" type="button">Start 60-second timer</button>
+        <div id="host-timer" class="host-timer" hidden>
+          <p>Voting countdown (only you can see this)</p>
+          <p id="timer-countdown" role="timer" aria-live="off" aria-label="Time remaining">01:00</p>
+          <p id="timer-announcement" role="status" aria-live="polite"></p>
+        </div>
       </div>
       </section>
       <section class="crew-panel" aria-labelledby="crew-heading">
@@ -380,6 +392,10 @@
   const hostActions = document.querySelector('#host-actions');
   const revealVotes = document.querySelector('#reveal-votes');
   const resetVotes = document.querySelector('#reset-votes');
+  const startTimer = document.querySelector('#start-timer');
+  const hostTimer = document.querySelector('#host-timer');
+  const timerCountdown = document.querySelector('#timer-countdown');
+  const timerAnnouncement = document.querySelector('#timer-announcement');
   const reconnect = document.querySelector('#reconnect');
   const boarding = document.querySelector('#boarding');
   const createMode = document.querySelector('#create-mode');
@@ -388,6 +404,9 @@
   let roomState = null;
   let currentUserId = null;
   let roomConnection = null;
+  let timerDeadline = null;
+  let timerInterval = null;
+  let timerExpired = false;
 
   function setEntryMode(joining) {
     createForm.hidden = joining;
@@ -403,13 +422,64 @@
   function updateControls() {
     const online = activeSocket?.readyState === WebSocket.OPEN && roomState !== null;
     const isHost = online && roomState.hostId === currentUserId;
+    if ((!isHost || roomState.revealed) && (timerDeadline !== null || timerExpired)) {
+      clearVotingTimer();
+      renderCrew();
+    }
     hostActions.hidden = !isHost;
     for (const button of voteDeck.querySelectorAll('button')) {
       button.disabled = !online || roomState.revealed;
     }
     revealVotes.disabled = !isHost || roomState.revealed;
     resetVotes.disabled = !isHost || (!roomState.revealed && !roomState.users.some(user => user.hasVoted));
+    startTimer.disabled = !isHost || roomState.revealed || timerDeadline !== null;
   }
+
+  function clearVotingTimer() {
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+    timerDeadline = null;
+    timerExpired = false;
+    hostTimer.hidden = true;
+    timerCountdown.textContent = '01:00';
+    timerAnnouncement.textContent = '';
+    for (const item of crew.querySelectorAll('.vote-overdue')) {
+      item.classList.remove('vote-overdue');
+      item.querySelector('.vote-status').textContent = 'Thinking';
+    }
+  }
+
+  function updateVotingTimer() {
+    if (timerDeadline === null) return;
+    const remaining = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+    timerCountdown.textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+    if (remaining === 0) {
+      window.clearInterval(timerInterval);
+      timerInterval = null;
+      timerDeadline = null;
+      timerExpired = true;
+      timerAnnouncement.textContent = 'Time is up. Anyone without an estimate is highlighted. Voting remains open.';
+      updateControls();
+      renderCrew();
+    }
+  }
+
+  startTimer.addEventListener('click', () => {
+    if (activeSocket?.readyState !== WebSocket.OPEN || !roomState ||
+        roomState.hostId !== currentUserId || roomState.revealed || timerDeadline !== null) {
+      setFeedback(roomFeedback, 'Only the connected host can start the timer while voting is open.', true);
+      return;
+    }
+    clearVotingTimer();
+    timerDeadline = Date.now() + 60000;
+    hostTimer.hidden = false;
+    timerAnnouncement.textContent = '60-second countdown started.';
+    renderCrew();
+    updateVotingTimer();
+    timerInterval = window.setInterval(updateVotingTimer, 250);
+    updateControls();
+  });
+  document.addEventListener('visibilitychange', updateVotingTimer);
 
   function sendAction(action) {
     if (activeSocket?.readyState !== WebSocket.OPEN || !roomState) {
@@ -519,6 +589,10 @@
 
   function showRoom(roomId, userId, state) {
     const entering = roomPanel.hidden;
+    const roundReset = roomState && !state.revealed && (roomState.revealed ||
+      state.users.some(user => !user.hasVoted &&
+        roomState.users.some(previous => previous.id === user.id && previous.hasVoted)));
+    if (roundReset) clearVotingTimer();
     roomState = state;
     currentUserId = userId;
     boarding.hidden = true;
@@ -537,20 +611,7 @@
       : me.hasVoted
         ? 'Estimate received. You can change it until the host reveals. Values remain private.'
         : 'Choose your estimate. Values stay private until the host reveals.';
-    const entries = state.users.map(user => {
-      const item = document.createElement('li');
-      const name = document.createElement('span');
-      name.className = 'crew-name';
-      name.textContent = `${user.name}${user.id === userId ? ' (you)' : ''}${user.id === state.hostId ? ' · Host' : ''}`;
-      const status = document.createElement('span');
-      status.className = 'vote-status';
-      status.textContent = state.revealed
-        ? (state.votes[user.id] ?? 'No vote')
-        : (user.hasVoted ? 'Voted' : 'Thinking');
-      item.append(name, status);
-      return item;
-    });
-    crew.replaceChildren(...entries);
+    renderCrew();
     updateControls();
     if (entering) document.querySelector('#room-heading').focus();
 
@@ -559,6 +620,27 @@
     roomLink.href = invitation.toString();
     roomLink.textContent = invitation.toString();
     setFeedback(roomFeedback, '');
+  }
+
+  function renderCrew() {
+    if (!roomState) return;
+    const entries = roomState.users.map(user => {
+      const item = document.createElement('li');
+      const overdue = timerExpired && !user.hasVoted && !roomState.revealed &&
+        roomState.hostId === currentUserId;
+      item.classList.toggle('vote-overdue', overdue);
+      const name = document.createElement('span');
+      name.className = 'crew-name';
+      name.textContent = `${user.name}${user.id === currentUserId ? ' (you)' : ''}${user.id === roomState.hostId ? ' · Host' : ''}`;
+      const status = document.createElement('span');
+      status.className = 'vote-status';
+      status.textContent = roomState.revealed
+        ? (roomState.votes[user.id] ?? 'No vote')
+        : user.hasVoted ? 'Voted' : overdue ? 'No estimate · Time up' : 'Thinking';
+      item.append(name, status);
+      return item;
+    });
+    crew.replaceChildren(...entries);
   }
 
   function connectToRoom(roomId, name, feedback) {

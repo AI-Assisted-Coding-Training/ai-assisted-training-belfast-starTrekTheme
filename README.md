@@ -8,6 +8,8 @@ Open `index.html` directly in a modern browser to play. An internet connection a
 
 A gold border marks your selected estimate on any card, moving when you choose another estimate and clearing when the round resets. Only **13** fires a rocket into the number, briefly smashing it before it reappears. Once the animation finishes, the impact star disappears and the selection border appears. These effects are visible only to the person choosing the estimate and do not delay voting. The rocket animation is skipped when reduced motion is enabled; the selection border still appears.
 
+The host can start a **60-second timer** while voting is open. The countdown and its results appear only on that host's screen; they are not synchronized with other participants. When time runs out, crew members without an estimate are highlighted and labelled **No estimate · Time up**. Voting stays open, and each highlight clears when that person votes. The host can start another countdown after expiry. Revealing or resetting the round, disconnecting, or losing the host role clears the timer and highlights. Reloading or rejoining does not restore a timer.
+
 ## Overview
 
 - **Frontend** — this repository. A static web application, deployed to GitHub Pages.
