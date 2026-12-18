@@ -166,12 +166,69 @@
   .deck { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 28px 0 }
   .deck button { margin: 0; min-height: 112px; border-radius: 18px 4px 18px 4px; border: 1px solid #66699c; background: #191d34; color: #d2d1ff; font: 400 32px/1 monospace }
   .deck button:hover:not(:disabled) { color: #080b16; background: var(--gold) }
+  .rocket-card { position: relative; overflow: hidden }
+  .deck button[aria-pressed="true"]:not(.rocket-smashing) { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold) }
+  .rocket-card .estimate-value { display: inline-block }
+  .rocket-effect { position: absolute; pointer-events: none; opacity: 0 }
+  .vote-rocket { left: 50%; top: 50%; width: 64px; height: 32px }
+  .rocket-burst { left: 50%; top: 50%; width: 70px; height: 70px; color: var(--gold) }
+  .number-fragment { inset: 0; display: grid; place-items: center }
+  .number-fragment.left { clip-path: inset(0 50% 0 0) }
+  .number-fragment.right { clip-path: inset(0 0 0 50%) }
+  .rocket-smashing .vote-rocket { animation: rocket-flight 1.4s ease-in both }
+  .rocket-smashing .rocket-burst { animation: rocket-impact 1.4s ease-out both }
+  .rocket-smashing .estimate-value { animation: number-smash 1.4s linear both }
+  .rocket-smashing .number-fragment { animation: number-fragment 1.4s ease-out both }
+  .rocket-smashing .number-fragment.left { --fragment-x: -38px; --fragment-turn: -40deg }
+  .rocket-smashing .number-fragment.right { --fragment-x: 38px; --fragment-turn: 40deg }
+  @keyframes rocket-flight {
+    0% { opacity: 0; transform: translate(calc(-50% - 130px), calc(-50% + 50px)) rotate(-22deg) }
+    8% { opacity: 1 }
+    42% { opacity: 1; transform: translate(-50%, -50%) rotate(-22deg) }
+    46%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(-22deg) }
+  }
+  @keyframes rocket-impact {
+    0%, 40% { opacity: 0; transform: translate(-50%, -50%) scale(.2) }
+    44% { opacity: 1; transform: translate(-50%, -50%) scale(.6) }
+    75%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6) }
+  }
+  @keyframes number-smash {
+    0%, 42% { opacity: 1; transform: scale(1) }
+    43%, 80% { opacity: 0; transform: scale(.8) }
+    100% { opacity: 1; transform: scale(1) }
+  }
+  @keyframes number-fragment {
+    0%, 42% { opacity: 0; transform: translate(0, 0) rotate(0) }
+    43% { opacity: 1; transform: translate(0, 0) rotate(0) }
+    78%, 100% { opacity: 0; transform: translate(var(--fragment-x), 28px) rotate(var(--fragment-turn)) }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rocket-smashing .rocket-effect { animation: none }
+    .rocket-smashing .estimate-value { animation: none }
+  }
   #crew { list-style: none; padding: 0; display: grid; gap: 8px }
   #crew li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 12px; background: #111726; border-left: 4px solid var(--blue) }
+  #crew li.vote-overdue { border-color: var(--error); background: #321b2a; outline: 1px solid var(--error) }
+  .vote-overdue .vote-status { color: var(--error) }
   .crew-name { overflow-wrap: anywhere; min-width: 0 }
   .vote-status { flex-shrink: 0; max-width: 50%; overflow-wrap: anywhere; color: var(--gold); font: 700 13px/1.5 monospace }
   .host-actions { display: flex; gap: 12px; flex-wrap: wrap }
   .host-actions button { width: auto; margin: 12px 0 0 }
+  .host-timer { flex-basis: 100%; padding: 16px; border: 1px solid #63708d; border-radius: 4px }
+  .host-timer p { margin: 0; line-height: 1.6 }
+  .host-timer [role="timer"] { color: var(--gold); font: 800 24px/1.5 monospace; font-variant-numeric: tabular-nums }
+  #timer-announcement { color: #b5bfd5; font-size: 13px }
+  .team-alignment { margin-top: 28px; padding: 20px; border: 1px solid #343c55; border-radius: 4px; background: #10131d }
+  .team-alignment p { line-height: 1.6 }
+  #voting-progress { margin: 0 0 10px }
+  #voting-progress-bar { display: block; width: 100%; height: 12px; accent-color: var(--gold) }
+  #alignment-summary { color: var(--gold); font-weight: 700 }
+  #vote-distribution { list-style: none; display: grid; gap: 12px; margin: 20px 0 0; padding: 0 }
+  #vote-distribution li { display: grid; grid-template-columns: minmax(0, 44px) minmax(0, 1fr) minmax(0, 100px); gap: 10px; align-items: center; overflow-wrap: anywhere }
+  .distribution-value { color: var(--blue); font: 800 18px/1.4 monospace }
+  .distribution-track { height: 12px; border-radius: 6px; overflow: hidden; background: #343c55 }
+  .distribution-fill { display: block; height: 100%; border-radius: inherit; background: var(--gold) }
+  .distribution-count { color: #b5bfd5; text-align: right; font: 12px/1.5 monospace }
   footer { display: flex; justify-content: space-between; gap: 16px; color: #abb7ce; margin-top: 32px; padding-top: 18px; border-top: 8px solid var(--blue); border-radius: 0 20px 0 0; font: 11px/1.6 monospace; letter-spacing: .08em }
   [hidden] { display: none !important }
   @media (max-width: 1050px) {
@@ -216,7 +273,7 @@
   <span class="rail-caption">STARFLEET SYSTEMS // LCARS</span>
 </aside>
 <header class="site-header">
-  <a class="brand" href="./" aria-label="Starfleet Planning Poker home">
+  <a class="brand" href="./index.html" aria-label="Starfleet Planning Poker home">
     <svg width="36" height="38" viewBox="0 0 40 42" aria-hidden="true">
       <path d="M20 3 36 38 21 28 5 38Z" fill="#ffbd80"/>
       <path d="m20 13 3 8-3-2-3 2Z" fill="#080b16"/>
@@ -303,7 +360,25 @@
       <div id="host-actions" class="host-actions" hidden>
         <button id="reveal-votes" type="button">Reveal estimates</button>
         <button id="reset-votes" type="button">Reset votes</button>
+        <button id="start-timer" type="button">Start 60-second timer</button>
+        <div id="host-timer" class="host-timer" hidden>
+          <p>Voting countdown (only you can see this)</p>
+          <p id="timer-countdown" role="timer" aria-live="off" aria-label="Time remaining">01:00</p>
+          <p id="timer-announcement" role="status" aria-live="polite"></p>
+        </div>
       </div>
+      <section class="team-alignment" aria-labelledby="alignment-heading">
+        <h3 id="alignment-heading">Team alignment</h3>
+        <p id="voting-progress" role="status" aria-live="polite"></p>
+        <progress id="voting-progress-bar" value="0" max="1" aria-label="Crew who have voted"></progress>
+        <p id="alignment-private-note" class="hint">Estimates and alignment stay private until reveal.</p>
+        <div id="alignment-results" hidden>
+          <p id="alignment-summary"></p>
+          <p id="alignment-range" class="hint"></p>
+          <p id="alignment-uncertainty" class="hint" hidden></p>
+          <ul id="vote-distribution" aria-label="Revealed vote distribution, with rounded shares of submitted votes"></ul>
+        </div>
+      </section>
       </section>
       <section class="crew-panel" aria-labelledby="crew-heading">
         <p class="station-label">02 / PERSONNEL</p>
@@ -340,6 +415,18 @@
   const hostActions = document.querySelector('#host-actions');
   const revealVotes = document.querySelector('#reveal-votes');
   const resetVotes = document.querySelector('#reset-votes');
+  const startTimer = document.querySelector('#start-timer');
+  const hostTimer = document.querySelector('#host-timer');
+  const timerCountdown = document.querySelector('#timer-countdown');
+  const timerAnnouncement = document.querySelector('#timer-announcement');
+  const votingProgress = document.querySelector('#voting-progress');
+  const votingProgressBar = document.querySelector('#voting-progress-bar');
+  const alignmentPrivateNote = document.querySelector('#alignment-private-note');
+  const alignmentResults = document.querySelector('#alignment-results');
+  const alignmentSummary = document.querySelector('#alignment-summary');
+  const alignmentRange = document.querySelector('#alignment-range');
+  const alignmentUncertainty = document.querySelector('#alignment-uncertainty');
+  const voteDistribution = document.querySelector('#vote-distribution');
   const reconnect = document.querySelector('#reconnect');
   const boarding = document.querySelector('#boarding');
   const createMode = document.querySelector('#create-mode');
@@ -348,6 +435,9 @@
   let roomState = null;
   let currentUserId = null;
   let roomConnection = null;
+  let timerDeadline = null;
+  let timerInterval = null;
+  let timerExpired = false;
 
   function setEntryMode(joining) {
     createForm.hidden = joining;
@@ -363,21 +453,80 @@
   function updateControls() {
     const online = activeSocket?.readyState === WebSocket.OPEN && roomState !== null;
     const isHost = online && roomState.hostId === currentUserId;
+    if ((!isHost || roomState.revealed) && (timerDeadline !== null || timerExpired)) {
+      clearVotingTimer();
+      renderCrew();
+    }
     hostActions.hidden = !isHost;
     for (const button of voteDeck.querySelectorAll('button')) {
       button.disabled = !online || roomState.revealed;
     }
     revealVotes.disabled = !isHost || roomState.revealed;
     resetVotes.disabled = !isHost || (!roomState.revealed && !roomState.users.some(user => user.hasVoted));
+    startTimer.disabled = !isHost || roomState.revealed || timerDeadline !== null;
   }
+
+  function clearVotingTimer() {
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+    timerDeadline = null;
+    timerExpired = false;
+    hostTimer.hidden = true;
+    timerCountdown.textContent = '01:00';
+    timerAnnouncement.textContent = '';
+    for (const item of crew.querySelectorAll('.vote-overdue')) {
+      item.classList.remove('vote-overdue');
+      item.querySelector('.vote-status').textContent = 'Thinking';
+    }
+  }
+
+  function updateVotingTimer() {
+    if (timerDeadline === null) return;
+    const remaining = Math.max(0, Math.ceil((timerDeadline - Date.now()) / 1000));
+    timerCountdown.textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+    if (remaining === 0) {
+      window.clearInterval(timerInterval);
+      timerInterval = null;
+      timerDeadline = null;
+      timerExpired = true;
+      timerAnnouncement.textContent = 'Time is up. Anyone without an estimate is highlighted. Voting remains open.';
+      updateControls();
+      renderCrew();
+    }
+  }
+
+  startTimer.addEventListener('click', () => {
+    if (activeSocket?.readyState !== WebSocket.OPEN || !roomState ||
+        roomState.hostId !== currentUserId || roomState.revealed || timerDeadline !== null) {
+      setFeedback(roomFeedback, 'Only the connected host can start the timer while voting is open.', true);
+      return;
+    }
+    clearVotingTimer();
+    timerDeadline = Date.now() + 60000;
+    hostTimer.hidden = false;
+    timerAnnouncement.textContent = '60-second countdown started.';
+    renderCrew();
+    updateVotingTimer();
+    timerInterval = window.setInterval(updateVotingTimer, 250);
+    updateControls();
+  });
+  document.addEventListener('visibilitychange', updateVotingTimer);
 
   function sendAction(action) {
     if (activeSocket?.readyState !== WebSocket.OPEN || !roomState) {
       setFeedback(roomFeedback, 'Connection unavailable. Rejoin the room to continue.', true);
-      return;
+      return false;
     }
     setFeedback(roomFeedback, '');
     activeSocket.send(JSON.stringify(action));
+    return true;
+  }
+
+  function fireVoteRocket(button) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    button.classList.remove('rocket-smashing');
+    void button.offsetWidth;
+    button.classList.add('rocket-smashing');
   }
 
   for (const value of ['0', '1', '2', '3', '5', '8', '13', '21', '?']) {
@@ -385,7 +534,32 @@
     button.type = 'button';
     button.textContent = value;
     button.setAttribute('aria-label', `Estimate ${value}`);
-    button.addEventListener('click', () => sendAction({ type: 'vote', value }));
+    button.setAttribute('aria-pressed', 'false');
+    if (value === '13') {
+      button.classList.add('rocket-card');
+      button.innerHTML = `<span class="estimate-value">13</span>
+        <svg class="rocket-effect vote-rocket" viewBox="0 0 64 32" aria-hidden="true">
+          <path d="M18 11 0 16l18 5" fill="#ffbd80"/>
+          <path d="m22 10-8-8 22 5M22 22l-8 8 22-5" fill="#b6b5f7"/>
+          <path d="M16 10Q38 0 60 16 38 32 16 22Z" fill="#e7eafa"/>
+          <circle cx="40" cy="16" r="5" fill="#829be7"/>
+        </svg>
+        <svg class="rocket-effect rocket-burst" viewBox="0 0 80 80" aria-hidden="true">
+          <path d="m40 2 7 24 20-13-13 20 24 7-24 7 13 20-20-13-7 24-7-24-20 13 13-20-24-7 24-7-13-20 20 13Z" fill="currentColor"/>
+        </svg>
+        <span class="rocket-effect number-fragment left" aria-hidden="true">13</span>
+        <span class="rocket-effect number-fragment right" aria-hidden="true">13</span>`;
+      button.addEventListener('animationend', event => {
+        if (event.animationName === 'number-smash') button.classList.remove('rocket-smashing');
+      });
+    }
+    button.addEventListener('click', () => {
+      if (!sendAction({ type: 'vote', value })) return;
+      for (const card of voteDeck.querySelectorAll('button')) {
+        card.setAttribute('aria-pressed', String(card === button));
+      }
+      if (value === '13') fireVoteRocket(button);
+    });
     voteDeck.append(button);
   }
   revealVotes.addEventListener('click', () => sendAction({ type: 'reveal' }));
@@ -446,6 +620,10 @@
 
   function showRoom(roomId, userId, state) {
     const entering = roomPanel.hidden;
+    const roundReset = roomState && !state.revealed && (roomState.revealed ||
+      state.users.some(user => !user.hasVoted &&
+        roomState.users.some(previous => previous.id === user.id && previous.hasVoted)));
+    if (roundReset) clearVotingTimer();
     roomState = state;
     currentUserId = userId;
     boarding.hidden = true;
@@ -455,26 +633,18 @@
       ? 'You are the host (captain). Reveal estimates when your crew is ready.'
       : 'You are on the crew. The host controls reveal and reset.';
     const me = state.users.find(user => user.id === userId);
+    // An earlier snapshot can arrive before the server processes this client's vote.
+    if (entering || roundReset) {
+      for (const card of voteDeck.querySelectorAll('button')) card.setAttribute('aria-pressed', 'false');
+    }
     playerName.textContent = `On the bridge: ${me.name}`;
     roundStatus.textContent = state.revealed
       ? 'Estimates revealed. Voting is locked until the host resets.'
       : me.hasVoted
         ? 'Estimate received. You can change it until the host reveals. Values remain private.'
         : 'Choose your estimate. Values stay private until the host reveals.';
-    const entries = state.users.map(user => {
-      const item = document.createElement('li');
-      const name = document.createElement('span');
-      name.className = 'crew-name';
-      name.textContent = `${user.name}${user.id === userId ? ' (you)' : ''}${user.id === state.hostId ? ' · Host' : ''}`;
-      const status = document.createElement('span');
-      status.className = 'vote-status';
-      status.textContent = state.revealed
-        ? (state.votes[user.id] ?? 'No vote')
-        : (user.hasVoted ? 'Voted' : 'Thinking');
-      item.append(name, status);
-      return item;
-    });
-    crew.replaceChildren(...entries);
+    renderCrew();
+    renderAlignment();
     updateControls();
     if (entering) document.querySelector('#room-heading').focus();
 
@@ -485,11 +655,100 @@
     setFeedback(roomFeedback, '');
   }
 
+  function renderCrew() {
+    if (!roomState) return;
+    const entries = roomState.users.map(user => {
+      const item = document.createElement('li');
+      const overdue = timerExpired && !user.hasVoted && !roomState.revealed &&
+        roomState.hostId === currentUserId;
+      item.classList.toggle('vote-overdue', overdue);
+      const name = document.createElement('span');
+      name.className = 'crew-name';
+      name.textContent = `${user.name}${user.id === currentUserId ? ' (you)' : ''}${user.id === roomState.hostId ? ' · Host' : ''}`;
+      const status = document.createElement('span');
+      status.className = 'vote-status';
+      status.textContent = roomState.revealed
+        ? (roomState.votes[user.id] ?? 'No vote')
+        : user.hasVoted ? 'Voted' : overdue ? 'No estimate · Time up' : 'Thinking';
+      item.append(name, status);
+      return item;
+    });
+    crew.replaceChildren(...entries);
+  }
+
+  function renderAlignment() {
+    const voted = roomState.users.filter(user => user.hasVoted).length;
+    const progressText = `${voted} of ${roomState.users.length} crew voted`;
+    if (votingProgress.textContent !== progressText) votingProgress.textContent = progressText;
+    votingProgressBar.max = roomState.users.length;
+    votingProgressBar.value = voted;
+    alignmentResults.hidden = !roomState.revealed;
+    alignmentPrivateNote.hidden = roomState.revealed;
+    alignmentSummary.textContent = '';
+    alignmentRange.textContent = '';
+    alignmentUncertainty.textContent = '';
+    alignmentUncertainty.hidden = true;
+    voteDistribution.replaceChildren();
+    if (!roomState.revealed) return;
+
+    const values = roomState.users.map(user => roomState.votes[user.id])
+      .filter(value => typeof value === 'string');
+    if (values.length === 0) {
+      alignmentSummary.textContent = 'No estimates were submitted. There is no alignment to compare.';
+      return;
+    }
+
+    const counts = new Map();
+    for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+    const groups = [...counts].sort(([left], [right]) => {
+      if (left === '?') return 1;
+      if (right === '?') return -1;
+      return left.localeCompare(right, undefined, { numeric: true });
+    });
+    const highestCount = Math.max(...counts.values());
+    const leaders = groups.filter(([, count]) => count === highestCount).map(([value]) => value);
+    const share = `${highestCount} of ${values.length} votes (${Math.round(highestCount / values.length * 100)}%)`;
+    alignmentSummary.textContent = leaders.length === 1
+      ? `Most common response: ${leaders[0]} — ${share}`
+      : `Tied most common responses: ${leaders.join(', ')} — each ${share}`;
+
+    const numericValues = values.filter(value => value.trim() !== '' && Number.isFinite(Number(value))).map(Number);
+    alignmentRange.textContent = numericValues.length > 0
+      ? `Numeric range: ${Math.min(...numericValues)} to ${Math.max(...numericValues)}`
+      : 'No numeric estimates to compare.';
+    const uncertain = counts.get('?') ?? 0;
+    alignmentUncertainty.hidden = uncertain === 0;
+    if (uncertain > 0) {
+      alignmentUncertainty.textContent = `Uncertain (?) votes: ${uncertain}. Excluded from the numeric range.`;
+    }
+
+    const bars = groups.map(([value, count]) => {
+      const item = document.createElement('li');
+      const label = document.createElement('span');
+      label.className = 'distribution-value';
+      label.textContent = value;
+      const track = document.createElement('span');
+      track.className = 'distribution-track';
+      track.setAttribute('aria-hidden', 'true');
+      const fill = document.createElement('span');
+      fill.className = 'distribution-fill';
+      fill.style.width = `${count / values.length * 100}%`;
+      track.append(fill);
+      const detail = document.createElement('span');
+      detail.className = 'distribution-count';
+      detail.textContent = `${count} of ${values.length} (${Math.round(count / values.length * 100)}%)`;
+      item.append(label, ' ', track, ' ', detail);
+      return item;
+    });
+    voteDistribution.replaceChildren(...bars);
+  }
+
   function connectToRoom(roomId, name, feedback) {
     if (activeSocket) activeSocket.close();
     activeSocket = null;
     roomState = null;
     currentUserId = null;
+    for (const card of voteDeck.querySelectorAll('button')) card.setAttribute('aria-pressed', 'false');
     roomConnection = { roomId, name };
     reconnect.hidden = true;
     updateControls();
