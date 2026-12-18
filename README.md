@@ -2,6 +2,10 @@
 
 A web application for agile estimation. Team members join a shared room, vote privately on a work item, reveal the votes together and agree on an estimate.
 
+The MVP uses a Star Trek-inspired command-deck layout: a dark LCARS side rail, an original inline starship illustration, and a single boarding console with **Create a room** and **Join the crew** modes. Enter a display name to board; the separate playing screen displays your name alongside estimate cards and a crew manifest. Choose a Fibonacci estimate (or `?`), change it before reveal, and let the current host reveal or reset the round. Individual estimates are shown only after reveal. On smaller screens the side rail is removed and the console and playing areas stack vertically.
+
+Open `index.html` directly in a modern browser to play. An internet connection and the documented WebSocket service are required; there is no offline/demo backend. Share the invitation link from a hosted copy of the page, or share the room code when opening local files. If disconnected, use **Rejoin room as a new session**; names can be reused, but votes and host ownership are not restored.
+
 ## Overview
 
 - **Frontend** — this repository. A static web application, deployed to GitHub Pages.
@@ -26,7 +30,7 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 | Path | Contents |
 |---|---|
-| `index.html` | Self-contained room creation and joining page. Open in a browser to preview locally. |
+| `index.html` | Self-contained room creation, joining, crew manifest, voting and host controls. |
 | `.github/workflows/pages.yml` | GitHub Pages deployment workflow |
 | `docs/` | Project documentation, including the [API contract](docs/api-contract.md) |
 | `.agents/skills/` | Agent skills |
@@ -34,7 +38,7 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 ## Deployment
 
-Every push to `main` publishes only `index.html` to [GitHub Pages](https://ai-assisted-coding-training.github.io/ai-assisted-training-belfast-Ctrl-Alt-Create/). No build step is needed.
+Every push to `main` publishes only `index.html` to GitHub Pages for this repository. Find this fork's deployment URL in **Settings → Pages**. No build step is needed.
 
 Set **Settings → Pages → Source** to **GitHub Actions**. To redeploy manually, select **Actions → Deploy to GitHub Pages → Run workflow** and choose `main`. Other branches cannot deploy through this workflow.
 
