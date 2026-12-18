@@ -6,6 +6,8 @@ The MVP uses a Star Trek-inspired command-deck layout: a dark LCARS side rail, a
 
 Open `index.html` directly in a modern browser to play. An internet connection and the documented WebSocket service are required; there is no offline/demo backend. Share the invitation link from a hosted copy of the page, or share the room code when opening local files. If disconnected, use **Rejoin room as a new session**; names can be reused, but votes and host ownership are not restored.
 
+Select **Starfleet Planning Poker** in the top-left corner to leave the room and return to the front page.
+
 A gold border marks your selected estimate on any card, moving when you choose another estimate and clearing when the round resets. Only **13** fires a rocket into the number, briefly smashing it before it reappears. Once the animation finishes, the impact star disappears and the selection border appears. These effects are visible only to the person choosing the estimate and do not delay voting. The rocket animation is skipped when reduced motion is enabled; the selection border still appears.
 
 The host can start a **60-second timer** while voting is open. The countdown and its results appear only on that host's screen; they are not synchronized with other participants. When time runs out, crew members without an estimate are highlighted and labelled **No estimate · Time up**. Voting stays open, and each highlight clears when that person votes. The host can start another countdown after expiry. Revealing or resetting the round, disconnecting, or losing the host role clears the timer and highlights. Reloading or rejoining does not restore a timer.
