@@ -633,7 +633,8 @@
       ? 'You are the host (captain). Reveal estimates when your crew is ready.'
       : 'You are on the crew. The host controls reveal and reset.';
     const me = state.users.find(user => user.id === userId);
-    if (!me.hasVoted) {
+    // An earlier snapshot can arrive before the server processes this client's vote.
+    if (entering || roundReset) {
       for (const card of voteDeck.querySelectorAll('button')) card.setAttribute('aria-pressed', 'false');
     }
     playerName.textContent = `On the bridge: ${me.name}`;
@@ -747,6 +748,7 @@
     activeSocket = null;
     roomState = null;
     currentUserId = null;
+    for (const card of voteDeck.querySelectorAll('button')) card.setAttribute('aria-pressed', 'false');
     roomConnection = { roomId, name };
     reconnect.hidden = true;
     updateControls();

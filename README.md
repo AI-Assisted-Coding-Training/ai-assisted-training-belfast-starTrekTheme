@@ -14,6 +14,8 @@ The host can start a **60-second timer** while voting is open. The countdown and
 
 Everyone sees **voting progress** while estimates remain private. After reveal, **Team alignment** shows the most common response and its share (including ties), the lowest and highest numeric estimates, and a vote-distribution bar chart. Shares use submitted votes, not the full crew, and are rounded to whole percentages. Question-mark votes appear separately and are excluded from the numeric range. Empty and question-mark-only rounds are explained without inventing numeric results. Reset returns the panel to private voting progress.
 
+The card animations, selection borders and Team alignment panel are available to both hosts and participants joining by room code or invitation link. Other participants' incoming updates do not clear your selection; a round reset or starting a new connection does.
+
 ## Overview
 
 - **Frontend** — this repository. A static web application, deployed to GitHub Pages.
