@@ -166,6 +166,46 @@
   .deck { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 28px 0 }
   .deck button { margin: 0; min-height: 112px; border-radius: 18px 4px 18px 4px; border: 1px solid #66699c; background: #191d34; color: #d2d1ff; font: 400 32px/1 monospace }
   .deck button:hover:not(:disabled) { color: #080b16; background: var(--gold) }
+  .rocket-card { position: relative; overflow: hidden }
+  .deck .rocket-card[aria-pressed="true"]:not(.rocket-smashing) { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold) }
+  .rocket-card .estimate-value { display: inline-block }
+  .rocket-effect { position: absolute; pointer-events: none; opacity: 0 }
+  .vote-rocket { left: 50%; top: 50%; width: 64px; height: 32px }
+  .rocket-burst { left: 50%; top: 50%; width: 70px; height: 70px; color: var(--gold) }
+  .number-fragment { inset: 0; display: grid; place-items: center }
+  .number-fragment.left { clip-path: inset(0 50% 0 0) }
+  .number-fragment.right { clip-path: inset(0 0 0 50%) }
+  .rocket-smashing .vote-rocket { animation: rocket-flight 1.4s ease-in both }
+  .rocket-smashing .rocket-burst { animation: rocket-impact 1.4s ease-out both }
+  .rocket-smashing .estimate-value { animation: number-smash 1.4s linear both }
+  .rocket-smashing .number-fragment { animation: number-fragment 1.4s ease-out both }
+  .rocket-smashing .number-fragment.left { --fragment-x: -38px; --fragment-turn: -40deg }
+  .rocket-smashing .number-fragment.right { --fragment-x: 38px; --fragment-turn: 40deg }
+  @keyframes rocket-flight {
+    0% { opacity: 0; transform: translate(calc(-50% - 130px), calc(-50% + 50px)) rotate(-22deg) }
+    8% { opacity: 1 }
+    42% { opacity: 1; transform: translate(-50%, -50%) rotate(-22deg) }
+    46%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(-22deg) }
+  }
+  @keyframes rocket-impact {
+    0%, 40% { opacity: 0; transform: translate(-50%, -50%) scale(.2) }
+    44% { opacity: 1; transform: translate(-50%, -50%) scale(.6) }
+    75%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6) }
+  }
+  @keyframes number-smash {
+    0%, 42% { opacity: 1; transform: scale(1) }
+    43%, 80% { opacity: 0; transform: scale(.8) }
+    100% { opacity: 1; transform: scale(1) }
+  }
+  @keyframes number-fragment {
+    0%, 42% { opacity: 0; transform: translate(0, 0) rotate(0) }
+    43% { opacity: 1; transform: translate(0, 0) rotate(0) }
+    78%, 100% { opacity: 0; transform: translate(var(--fragment-x), 28px) rotate(var(--fragment-turn)) }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rocket-smashing .rocket-effect { animation: none }
+    .rocket-smashing .estimate-value { animation: none }
+  }
   #crew { list-style: none; padding: 0; display: grid; gap: 8px }
   #crew li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 12px; background: #111726; border-left: 4px solid var(--blue) }
   .crew-name { overflow-wrap: anywhere; min-width: 0 }
@@ -374,10 +414,18 @@
   function sendAction(action) {
     if (activeSocket?.readyState !== WebSocket.OPEN || !roomState) {
       setFeedback(roomFeedback, 'Connection unavailable. Rejoin the room to continue.', true);
-      return;
+      return false;
     }
     setFeedback(roomFeedback, '');
     activeSocket.send(JSON.stringify(action));
+    return true;
+  }
+
+  function fireVoteRocket(button) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    button.classList.remove('rocket-smashing');
+    void button.offsetWidth;
+    button.classList.add('rocket-smashing');
   }
 
   for (const value of ['0', '1', '2', '3', '5', '8', '13', '21', '?']) {
@@ -385,7 +433,30 @@
     button.type = 'button';
     button.textContent = value;
     button.setAttribute('aria-label', `Estimate ${value}`);
-    button.addEventListener('click', () => sendAction({ type: 'vote', value }));
+    if (value === '13') {
+      button.classList.add('rocket-card');
+      button.setAttribute('aria-pressed', 'false');
+      button.innerHTML = `<span class="estimate-value">13</span>
+        <svg class="rocket-effect vote-rocket" viewBox="0 0 64 32" aria-hidden="true">
+          <path d="M18 11 0 16l18 5" fill="#ffbd80"/>
+          <path d="m22 10-8-8 22 5M22 22l-8 8 22-5" fill="#b6b5f7"/>
+          <path d="M16 10Q38 0 60 16 38 32 16 22Z" fill="#e7eafa"/>
+          <circle cx="40" cy="16" r="5" fill="#829be7"/>
+        </svg>
+        <svg class="rocket-effect rocket-burst" viewBox="0 0 80 80" aria-hidden="true">
+          <path d="m40 2 7 24 20-13-13 20 24 7-24 7 13 20-20-13-7 24-7-24-20 13 13-20-24-7 24-7-13-20 20 13Z" fill="currentColor"/>
+        </svg>
+        <span class="rocket-effect number-fragment left" aria-hidden="true">13</span>
+        <span class="rocket-effect number-fragment right" aria-hidden="true">13</span>`;
+      button.addEventListener('animationend', event => {
+        if (event.animationName === 'number-smash') button.classList.remove('rocket-smashing');
+      });
+    }
+    button.addEventListener('click', () => {
+      if (!sendAction({ type: 'vote', value })) return;
+      voteDeck.querySelector('.rocket-card').setAttribute('aria-pressed', String(value === '13'));
+      if (value === '13') fireVoteRocket(button);
+    });
     voteDeck.append(button);
   }
   revealVotes.addEventListener('click', () => sendAction({ type: 'reveal' }));
@@ -455,6 +526,7 @@
       ? 'You are the host (captain). Reveal estimates when your crew is ready.'
       : 'You are on the crew. The host controls reveal and reset.';
     const me = state.users.find(user => user.id === userId);
+    if (!me.hasVoted) voteDeck.querySelector('.rocket-card').setAttribute('aria-pressed', 'false');
     playerName.textContent = `On the bridge: ${me.name}`;
     roundStatus.textContent = state.revealed
       ? 'Estimates revealed. Voting is locked until the host resets.'
