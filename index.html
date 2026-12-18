@@ -218,6 +218,17 @@
   .host-timer p { margin: 0; line-height: 1.6 }
   .host-timer [role="timer"] { color: var(--gold); font: 800 24px/1.5 monospace; font-variant-numeric: tabular-nums }
   #timer-announcement { color: #b5bfd5; font-size: 13px }
+  .team-alignment { margin-top: 28px; padding: 20px; border: 1px solid #343c55; border-radius: 4px; background: #10131d }
+  .team-alignment p { line-height: 1.6 }
+  #voting-progress { margin: 0 0 10px }
+  #voting-progress-bar { display: block; width: 100%; height: 12px; accent-color: var(--gold) }
+  #alignment-summary { color: var(--gold); font-weight: 700 }
+  #vote-distribution { list-style: none; display: grid; gap: 12px; margin: 20px 0 0; padding: 0 }
+  #vote-distribution li { display: grid; grid-template-columns: minmax(0, 44px) minmax(0, 1fr) minmax(0, 100px); gap: 10px; align-items: center; overflow-wrap: anywhere }
+  .distribution-value { color: var(--blue); font: 800 18px/1.4 monospace }
+  .distribution-track { height: 12px; border-radius: 6px; overflow: hidden; background: #343c55 }
+  .distribution-fill { display: block; height: 100%; border-radius: inherit; background: var(--gold) }
+  .distribution-count { color: #b5bfd5; text-align: right; font: 12px/1.5 monospace }
   footer { display: flex; justify-content: space-between; gap: 16px; color: #abb7ce; margin-top: 32px; padding-top: 18px; border-top: 8px solid var(--blue); border-radius: 0 20px 0 0; font: 11px/1.6 monospace; letter-spacing: .08em }
   [hidden] { display: none !important }
   @media (max-width: 1050px) {
@@ -356,6 +367,18 @@
           <p id="timer-announcement" role="status" aria-live="polite"></p>
         </div>
       </div>
+      <section class="team-alignment" aria-labelledby="alignment-heading">
+        <h3 id="alignment-heading">Team alignment</h3>
+        <p id="voting-progress" role="status" aria-live="polite"></p>
+        <progress id="voting-progress-bar" value="0" max="1" aria-label="Crew who have voted"></progress>
+        <p id="alignment-private-note" class="hint">Estimates and alignment stay private until reveal.</p>
+        <div id="alignment-results" hidden>
+          <p id="alignment-summary"></p>
+          <p id="alignment-range" class="hint"></p>
+          <p id="alignment-uncertainty" class="hint" hidden></p>
+          <ul id="vote-distribution" aria-label="Revealed vote distribution, with rounded shares of submitted votes"></ul>
+        </div>
+      </section>
       </section>
       <section class="crew-panel" aria-labelledby="crew-heading">
         <p class="station-label">02 / PERSONNEL</p>
@@ -396,6 +419,14 @@
   const hostTimer = document.querySelector('#host-timer');
   const timerCountdown = document.querySelector('#timer-countdown');
   const timerAnnouncement = document.querySelector('#timer-announcement');
+  const votingProgress = document.querySelector('#voting-progress');
+  const votingProgressBar = document.querySelector('#voting-progress-bar');
+  const alignmentPrivateNote = document.querySelector('#alignment-private-note');
+  const alignmentResults = document.querySelector('#alignment-results');
+  const alignmentSummary = document.querySelector('#alignment-summary');
+  const alignmentRange = document.querySelector('#alignment-range');
+  const alignmentUncertainty = document.querySelector('#alignment-uncertainty');
+  const voteDistribution = document.querySelector('#vote-distribution');
   const reconnect = document.querySelector('#reconnect');
   const boarding = document.querySelector('#boarding');
   const createMode = document.querySelector('#create-mode');
@@ -612,6 +643,7 @@
         ? 'Estimate received. You can change it until the host reveals. Values remain private.'
         : 'Choose your estimate. Values stay private until the host reveals.';
     renderCrew();
+    renderAlignment();
     updateControls();
     if (entering) document.querySelector('#room-heading').focus();
 
@@ -641,6 +673,73 @@
       return item;
     });
     crew.replaceChildren(...entries);
+  }
+
+  function renderAlignment() {
+    const voted = roomState.users.filter(user => user.hasVoted).length;
+    const progressText = `${voted} of ${roomState.users.length} crew voted`;
+    if (votingProgress.textContent !== progressText) votingProgress.textContent = progressText;
+    votingProgressBar.max = roomState.users.length;
+    votingProgressBar.value = voted;
+    alignmentResults.hidden = !roomState.revealed;
+    alignmentPrivateNote.hidden = roomState.revealed;
+    alignmentSummary.textContent = '';
+    alignmentRange.textContent = '';
+    alignmentUncertainty.textContent = '';
+    alignmentUncertainty.hidden = true;
+    voteDistribution.replaceChildren();
+    if (!roomState.revealed) return;
+
+    const values = roomState.users.map(user => roomState.votes[user.id])
+      .filter(value => typeof value === 'string');
+    if (values.length === 0) {
+      alignmentSummary.textContent = 'No estimates were submitted. There is no alignment to compare.';
+      return;
+    }
+
+    const counts = new Map();
+    for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+    const groups = [...counts].sort(([left], [right]) => {
+      if (left === '?') return 1;
+      if (right === '?') return -1;
+      return left.localeCompare(right, undefined, { numeric: true });
+    });
+    const highestCount = Math.max(...counts.values());
+    const leaders = groups.filter(([, count]) => count === highestCount).map(([value]) => value);
+    const share = `${highestCount} of ${values.length} votes (${Math.round(highestCount / values.length * 100)}%)`;
+    alignmentSummary.textContent = leaders.length === 1
+      ? `Most common response: ${leaders[0]} — ${share}`
+      : `Tied most common responses: ${leaders.join(', ')} — each ${share}`;
+
+    const numericValues = values.filter(value => value.trim() !== '' && Number.isFinite(Number(value))).map(Number);
+    alignmentRange.textContent = numericValues.length > 0
+      ? `Numeric range: ${Math.min(...numericValues)} to ${Math.max(...numericValues)}`
+      : 'No numeric estimates to compare.';
+    const uncertain = counts.get('?') ?? 0;
+    alignmentUncertainty.hidden = uncertain === 0;
+    if (uncertain > 0) {
+      alignmentUncertainty.textContent = `Uncertain (?) votes: ${uncertain}. Excluded from the numeric range.`;
+    }
+
+    const bars = groups.map(([value, count]) => {
+      const item = document.createElement('li');
+      const label = document.createElement('span');
+      label.className = 'distribution-value';
+      label.textContent = value;
+      const track = document.createElement('span');
+      track.className = 'distribution-track';
+      track.setAttribute('aria-hidden', 'true');
+      const fill = document.createElement('span');
+      fill.className = 'distribution-fill';
+      fill.style.width = `${count / values.length * 100}%`;
+      track.append(fill);
+      const detail = document.createElement('span');
+      detail.className = 'distribution-count';
+      detail.textContent = `${count} of ${values.length} (${Math.round(count / values.length * 100)}%)`;
+      item.append(label, ' ', track, ' ', detail);
+      return item;
+    });
+    voteDistribution.replaceChildren(...bars);
   }
 
   function connectToRoom(roomId, name, feedback) {

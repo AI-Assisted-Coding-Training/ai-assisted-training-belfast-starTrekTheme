@@ -10,6 +10,8 @@ A gold border marks your selected estimate on any card, moving when you choose a
 
 The host can start a **60-second timer** while voting is open. The countdown and its results appear only on that host's screen; they are not synchronized with other participants. When time runs out, crew members without an estimate are highlighted and labelled **No estimate · Time up**. Voting stays open, and each highlight clears when that person votes. The host can start another countdown after expiry. Revealing or resetting the round, disconnecting, or losing the host role clears the timer and highlights. Reloading or rejoining does not restore a timer.
 
+Everyone sees **voting progress** while estimates remain private. After reveal, **Team alignment** shows the most common response and its share (including ties), the lowest and highest numeric estimates, and a vote-distribution bar chart. Shares use submitted votes, not the full crew, and are rounded to whole percentages. Question-mark votes appear separately and are excluded from the numeric range. Empty and question-mark-only rounds are explained without inventing numeric results. Reset returns the panel to private voting progress.
+
 ## Overview
 
 - **Frontend** — this repository. A static web application, deployed to GitHub Pages.
