@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b16">
+<title>Starfleet Planning Poker</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #e7eafa;
+    --blue: #b6b5f7;
+    --paper: #10131d;
+    --gold: #ffbd80;
+    --error: #ff9aab;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    color: var(--ink);
+    background: #080b16;
+  }
+  * { box-sizing: border-box }
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100svh;
+    background: #080b16;
+    padding: 28px 36px 24px 158px;
+  }
+  .lcars-rail {
+    position: absolute;
+    top: 28px;
+    left: 28px;
+    bottom: 28px;
+    min-height: 760px;
+    width: 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #080b16;
+    font: 800 12px/1.4 monospace;
+    text-align: right;
+  }
+  .rail-cap { background: var(--gold); height: 150px; border-radius: 48px 0 0 0; padding: 100px 12px 12px }
+  .rail-block { padding: 16px 12px; background: var(--blue) }
+  .rail-block:nth-child(3) { background: #cf98b7; height: 90px }
+  .rail-block:nth-child(4) { background: #829be7 }
+  .rail-tail { flex: 1; background: var(--gold); border-radius: 0 0 0 48px; min-height: 260px }
+  .rail-caption { writing-mode: vertical-rl; align-self: center; padding: 20px; letter-spacing: .2em; color: var(--gold) }
+  .screen-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font: 800 12px/1 monospace;
+    letter-spacing: .12em;
+    color: var(--gold);
+    margin-bottom: 30px;
+  }
+  .screen-bar::before { content: ""; height: 12px; width: 44px; border-radius: 20px; background: var(--blue) }
+  .screen-bar::after { content: ""; height: 12px; flex: 1; border-radius: 0 20px 20px 0; background: var(--gold) }
+  .boarding-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: clamp(32px, 5vw, 80px); align-items: center; min-height: 650px }
+  .mission-graphic { position: relative; overflow: hidden; height: 240px; margin-top: 30px; border-bottom: 1px solid #343c55; background: radial-gradient(ellipse at 50% 80%, #252447 0, transparent 65%) }
+  .orbit { position: absolute; width: 330px; height: 140px; border: 1px solid #61678d; border-radius: 50%; left: 50%; top: 60px; transform: translateX(-50%) rotate(-22deg) }
+  .orbit:nth-child(2) { width: 250px; height: 200px; top: 20px; transform: translateX(-50%) rotate(35deg); border-style: dashed; border-color: #3a415e }
+  .ship { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); width: 150px; height: 150px; color: var(--blue) }
+  .graphic-label { position: absolute; bottom: 14px; left: 0; color: #b6bfd5; font: 11px/1.6 monospace; letter-spacing: .12em }
+  .graphic-label:last-child { left: auto; right: 0; text-align: right; color: var(--gold) }
+  .console { background: var(--paper); border: 1px solid #343c55; border-radius: 32px 4px 32px 4px; overflow: hidden }
+  .console-header { background: var(--blue); color: #080b16; padding: 16px 24px; display: flex; justify-content: space-between; font: 800 12px/1.4 monospace; letter-spacing: .08em }
+  .entry-modes { display: flex; gap: 4px; margin: 24px 24px 0; padding: 4px; border: 1px solid #343c55; border-radius: 30px }
+  .entry-modes button { margin: 0; min-height: 42px; font-size: 14px; padding: 10px; background: transparent; color: #b6bfd5 }
+  .entry-modes button[aria-pressed="true"] { background: var(--gold); color: #080b16 }
+  .console-note { margin: 0 24px 24px; padding-top: 16px; border-top: 1px solid #343c55; color: #b6bfd5; font: 11px/1.6 monospace }
+  .bridge-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(240px, .7fr); gap: 32px }
+  .crew-panel { padding-left: 28px; border-left: 1px solid #343c55 }
+  .bridge-heading { display: flex; justify-content: space-between; gap: 20px; align-items: center }
+  .bridge-heading .eyebrow { margin-bottom: 8px }
+  .bridge-mark { color: var(--gold); font: 800 36px/1 monospace }
+  .station-label { color: var(--gold); font: 12px/1.5 monospace; letter-spacing: .15em; margin-bottom: 20px }
+  #round-status { color: #b6bfd5; line-height: 1.6; min-height: 3.2em }
+  .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    max-width: 1280px;
+    margin: 0 auto 30px;
+    padding: 0 0 20px;
+    font-size: 17px;
+    font-weight: 700;
+    border-bottom: 1px solid #343c55;
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none }
+  .brand svg { flex: 0 0 auto }
+  .header-tag { color: var(--gold); font: 800 12px/1.5 monospace; letter-spacing: .12em; text-align: right }
+  main { max-width: 1280px; margin: 0 auto }
+  .hero { min-width: 0 }
+  .eyebrow { color: var(--gold); margin: 0 0 22px; font: 800 11px/1.6 monospace; letter-spacing: .15em }
+  h1 {
+    margin: 0;
+    font-size: clamp(44px, 5.3vw, 80px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -.05em;
+  }
+  h1 span { color: var(--blue) }
+  .intro { color: #b5bfd5; max-width: 42ch; margin: 24px 0 0; font-size: 17px; line-height: 1.7 }
+  .panel { padding: 28px 28px 12px }
+  .panel h2, .room-panel h2 { margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -.035em }
+  .panel-intro { color: #b5bfd5; margin: 12px 0 28px; line-height: 1.6; font-size: 14px }
+  label { display: block; margin: 20px 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .03em }
+  input {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    padding: 14px 16px;
+    border: 1px solid #63708d;
+    border-radius: 4px;
+    background: #080e1c;
+    color: var(--ink);
+    font: inherit;
+    font-size: 17px;
+  }
+  input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px }
+  .hint { margin: 10px 0 0; color: #abb7ce; font-size: 12px; line-height: 1.6 }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 50px;
+    margin-top: 28px;
+    padding: 12px 18px;
+    border: 2px solid transparent;
+    border-radius: 100px;
+    background: var(--blue);
+    color: #080b16;
+    cursor: pointer;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  button:hover:not(:disabled) { background: #d3d2ff }
+  button:active:not(:disabled) { transform: translateY(2px) }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
+  button:disabled { cursor: not-allowed; opacity: .5 }
+  #join-form button, #reveal-votes { background: var(--gold) }
+  #join-form button:hover:not(:disabled), #reveal-votes:hover:not(:disabled) { background: #ffdbb9 }
+  .feedback { min-height: 1.4em; margin: 16px 0 0; font-weight: 700; line-height: 1.4 }
+  .feedback[data-state="error"] { color: var(--error) }
+  .room-panel { padding: 8px 0 24px }
+  .room-role { color: #b5bfd5; margin: 14px 0 28px; font-size: 15px; line-height: 1.6 }
+  .room-details { display: grid; grid-template-columns: minmax(150px, .7fr) minmax(0, 1.3fr); gap: 14px }
+  .detail {
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid #343c55;
+    border-radius: 4px;
+    background: #080e1c;
+  }
+  .detail dt { color: #b5bfd5; margin-bottom: 8px; font: 11px/1.5 monospace; text-transform: uppercase; letter-spacing: .1em }
+  .detail dd { margin: 0; overflow-wrap: anywhere }
+  .detail code { color: var(--gold); font: 800 18px/1.4 monospace; letter-spacing: .05em }
+  .detail a { color: var(--blue); font-size: 13px; line-height: 1.45 }
+  .play-area { margin-top: 30px; border-top: 1px solid #343c55; padding-top: 24px }
+  .play-area h3 { margin: 0 0 12px; font-size: 20px }
+  .deck { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 28px 0 }
+  .deck button { margin: 0; min-height: 112px; border-radius: 18px 4px 18px 4px; border: 1px solid #66699c; background: #191d34; color: #d2d1ff; font: 400 32px/1 monospace }
+  .deck button:hover:not(:disabled) { color: #080b16; background: var(--gold) }
+  #crew { list-style: none; padding: 0; display: grid; gap: 8px }
+  #crew li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 12px; background: #111726; border-left: 4px solid var(--blue) }
+  .crew-name { overflow-wrap: anywhere; min-width: 0 }
+  .vote-status { flex-shrink: 0; max-width: 50%; overflow-wrap: anywhere; color: var(--gold); font: 700 13px/1.5 monospace }
+  .host-actions { display: flex; gap: 12px; flex-wrap: wrap }
+  .host-actions button { width: auto; margin: 12px 0 0 }
+  footer { display: flex; justify-content: space-between; gap: 16px; color: #abb7ce; margin-top: 32px; padding-top: 18px; border-top: 8px solid var(--blue); border-radius: 0 20px 0 0; font: 11px/1.6 monospace; letter-spacing: .08em }
+  [hidden] { display: none !important }
+  @media (max-width: 1050px) {
+    body { padding-left: 104px; padding-right: 24px }
+    .lcars-rail { left: 20px; width: 60px }
+    .rail-block, .rail-cap { padding-right: 8px; font-size: 10px }
+    .boarding-layout { gap: 28px; grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr) }
+    .bridge-grid { grid-template-columns: minmax(0, 1fr) }
+    .crew-panel { padding: 24px 0 0; border-left: 0; border-top: 1px solid #343c55 }
+  }
+  @media (max-width: 760px) {
+    body { padding: 20px 18px }
+    .lcars-rail { display: none }
+    .site-header { font-size: 14px; gap: 12px; margin-bottom: 24px }
+    .header-tag { font-size: 9px; letter-spacing: 0 }
+    .brand { gap: 6px }
+    .brand svg { width: 26px }
+    .boarding-layout { grid-template-columns: minmax(0, 1fr); min-height: auto }
+    .hero { padding: 10px 0 0 }
+    h1 { font-size: 50px }
+    .intro { font-size: 16px }
+    .mission-graphic { height: 160px; margin-top: 12px }
+    .ship { width: 110px; height: 110px; top: 10px }
+    .orbit { top: 30px; height: 90px }
+    .orbit:nth-child(2) { height: 130px; top: 0 }
+    .graphic-label { font-size: 9px }
+    .console { margin-bottom: 12px }
+    .room-details { grid-template-columns: 1fr }
+    .deck { gap: 8px }
+    .deck button { min-height: 80px; font-size: 26px }
+    footer { margin-top: 24px; font-size: 9px }
+  }
+</style>
+</head>
+<body>
+<aside class="lcars-rail" aria-hidden="true">
+  <div class="rail-cap">NCC<br>1701</div>
+  <div class="rail-block">01<br>COMMAND</div>
+  <div class="rail-block">02<br>CREW</div>
+  <div class="rail-block">03<br>ESTIMATE</div>
+  <div class="rail-tail"></div>
+  <span class="rail-caption">STARFLEET SYSTEMS // LCARS</span>
+</aside>
+<header class="site-header">
+  <a class="brand" href="./" aria-label="Starfleet Planning Poker home">
+    <svg width="36" height="38" viewBox="0 0 40 42" aria-hidden="true">
+      <path d="M20 3 36 38 21 28 5 38Z" fill="#ffbd80"/>
+      <path d="m20 13 3 8-3-2-3 2Z" fill="#080b16"/>
+    </svg>
+    <span>STARFLEET<br>PLANNING POKER</span>
+  </a>
+  <span class="header-tag">UNITED FEDERATION OF PLANETS<br>ESTIMATION DIVISION / 01</span>
+</header>
+<main>
+  <div class="screen-bar">ESTIMATION COMMAND</div>
+  <div id="boarding" class="boarding-layout">
+  <section class="hero" aria-labelledby="page-title">
+    <p class="eyebrow">THE NEXT FRONTIER / TEAM ESTIMATION</p>
+    <h1 id="page-title">Boldly plan.<br><span>Wisely estimate.</span></h1>
+    <p class="intro">A shared mission. Independent minds.<br>Bring your crew aboard for a round of planning poker. No mind melds until the reveal.</p>
+    <div class="mission-graphic" aria-hidden="true">
+      <div class="orbit"></div><div class="orbit"></div>
+      <svg class="ship" viewBox="0 0 150 150" fill="none">
+        <ellipse cx="75" cy="47" rx="38" ry="22" stroke="currentColor" stroke-width="2"/>
+        <ellipse cx="75" cy="47" rx="27" ry="14" stroke="currentColor"/>
+        <path d="M68 68v48h14V68M68 98 37 81M82 98l31-17M29 60h12v60H29zM109 60h12v60h-12z" stroke="currentColor" stroke-width="2"/>
+        <path d="M29 60h12M109 60h12" stroke="#ffbd80" stroke-width="5"/>
+      </svg>
+      <span class="graphic-label">NCC-1701<br>MISSION: ALIGN THE CREW</span>
+      <span class="graphic-label">PRIVATE VOTES<br>SHARED DISCOVERY</span>
+    </div>
+  </section>
+
+  <section id="room-options" class="console" aria-label="Create or join an estimation room">
+    <div class="console-header"><span>BRIDGE ACCESS</span><span>01 / BOARDING</span></div>
+    <div class="entry-modes" role="group" aria-label="Room access mode">
+      <button id="create-mode" type="button" aria-pressed="true" aria-controls="create-form">Create a room</button>
+      <button id="join-mode" type="button" aria-pressed="false" aria-controls="join-form">Join the crew</button>
+    </div>
+    <form id="create-form" class="panel" novalidate>
+      <h2>The bridge is yours.</h2>
+      <p class="panel-intro">Enter your name to captain a new room.<br>Your crew will see this name while playing.</p>
+      <label for="create-name">Your display name</label>
+      <input id="create-name" name="name" type="text" autocomplete="name" placeholder="e.g. Jean-Luc Picard" aria-describedby="name-hint create-feedback">
+      <p id="name-hint" class="hint">1-32 characters. Your name, rank optional.</p>
+      <button type="submit">Create room &amp; take command &#8594;</button>
+      <p id="create-feedback" class="feedback" role="status" aria-live="polite"></p>
+    </form>
+
+    <form id="join-form" class="panel" novalidate hidden>
+      <h2>Welcome aboard.</h2>
+      <p class="panel-intro">Enter your host's room code and your name to join the mission.</p>
+      <label for="room-code-input">Room code</label>
+      <input id="room-code-input" name="room" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="room-code-hint join-feedback">
+      <p id="room-code-hint" class="hint">Enter the code shared by your host.</p>
+      <label for="join-name">Your display name</label>
+      <input id="join-name" name="name" type="text" autocomplete="name" aria-describedby="join-name-hint join-feedback">
+      <p id="join-name-hint" class="hint">1-32 characters. Visible to your fellow crew.</p>
+      <button type="submit">Join room &amp; board the bridge &#8594;</button>
+      <p id="join-feedback" class="feedback" role="status" aria-live="polite"></p>
+    </form>
+    <p class="console-note">PROTOCOL / VOTE PRIVATELY. REVEAL TOGETHER.<br>No account required. Just your crew and a room code.</p>
+  </section>
+  </div>
+
+  <section id="room-panel" class="room-panel" aria-labelledby="room-heading" hidden>
+    <div class="bridge-heading">
+      <div><p class="eyebrow">MISSION IN PROGRESS / PLANNING POKER</p><h2 id="room-heading" tabindex="-1">Welcome to the bridge.</h2></div>
+      <span class="bridge-mark" aria-hidden="true">01</span>
+    </div>
+    <p id="room-role" class="room-role"></p>
+    <div class="room-details">
+      <dl class="detail">
+        <dt>Room code</dt>
+        <dd><code id="room-code"></code></dd>
+      </dl>
+      <dl class="detail">
+        <dt>Invitation link</dt>
+        <dd><a id="room-link"></a></dd>
+      </dl>
+    </div>
+    <div class="play-area">
+      <div class="bridge-grid">
+      <section aria-labelledby="player-name">
+      <p class="station-label">01 / YOUR ESTIMATION STATION</p>
+      <h3 id="player-name"></h3>
+      <p id="round-status" role="status" aria-live="polite"></p>
+      <div id="vote-deck" class="deck" role="group" aria-label="Choose a Fibonacci estimate"></div>
+      <div id="host-actions" class="host-actions" hidden>
+        <button id="reveal-votes" type="button">Reveal estimates</button>
+        <button id="reset-votes" type="button">Reset votes</button>
+      </div>
+      </section>
+      <section class="crew-panel" aria-labelledby="crew-heading">
+        <p class="station-label">02 / PERSONNEL</p>
+        <h3 id="crew-heading">Crew manifest</h3>
+        <ul id="crew" aria-label="Participants and vote status"></ul>
+      </section>
+      </div>
+    </div>
+    <p id="room-feedback" class="feedback" role="status" aria-live="polite"></p>
+    <button id="reconnect" type="button" hidden>Rejoin room as a new session</button>
+  </section>
+
+  <footer><span>LCARS / PLANNING POKER TERMINAL</span><span>LIVE LONG. PLAN TOGETHER.</span></footer>
+</main>
+<script>
+  const backendEndpoint = 'wss://planning-poker-backend-ymq7.onrender.com/ws';
+  const roomPattern = /^[a-z0-9]{4,32}(?:-[a-z0-9]{4,32})*$/;
+  const createForm = document.querySelector('#create-form');
+  const joinForm = document.querySelector('#join-form');
+  const createName = document.querySelector('#create-name');
+  const roomCodeInput = document.querySelector('#room-code-input');
+  const joinName = document.querySelector('#join-name');
+  const createFeedback = document.querySelector('#create-feedback');
+  const joinFeedback = document.querySelector('#join-feedback');
+  const roomPanel = document.querySelector('#room-panel');
+  const roomRole = document.querySelector('#room-role');
+  const roomCodeOutput = document.querySelector('#room-code');
+  const roomLink = document.querySelector('#room-link');
+  const roomFeedback = document.querySelector('#room-feedback');
+  const playerName = document.querySelector('#player-name');
+  const roundStatus = document.querySelector('#round-status');
+  const voteDeck = document.querySelector('#vote-deck');
+  const crew = document.querySelector('#crew');
+  const hostActions = document.querySelector('#host-actions');
+  const revealVotes = document.querySelector('#reveal-votes');
+  const resetVotes = document.querySelector('#reset-votes');
+  const reconnect = document.querySelector('#reconnect');
+  const boarding = document.querySelector('#boarding');
+  const createMode = document.querySelector('#create-mode');
+  const joinMode = document.querySelector('#join-mode');
+  let activeSocket = null;
+  let roomState = null;
+  let currentUserId = null;
+  let roomConnection = null;
+
+  function setEntryMode(joining) {
+    createForm.hidden = joining;
+    joinForm.hidden = !joining;
+    createMode.setAttribute('aria-pressed', String(!joining));
+    joinMode.setAttribute('aria-pressed', String(joining));
+    if (joining && !joinName.value) joinName.value = createName.value;
+    if (!joining && !createName.value) createName.value = joinName.value;
+  }
+  createMode.addEventListener('click', () => setEntryMode(false));
+  joinMode.addEventListener('click', () => setEntryMode(true));
+
+  function updateControls() {
+    const online = activeSocket?.readyState === WebSocket.OPEN && roomState !== null;
+    const isHost = online && roomState.hostId === currentUserId;
+    hostActions.hidden = !isHost;
+    for (const button of voteDeck.querySelectorAll('button')) {
+      button.disabled = !online || roomState.revealed;
+    }
+    revealVotes.disabled = !isHost || roomState.revealed;
+    resetVotes.disabled = !isHost || (!roomState.revealed && !roomState.users.some(user => user.hasVoted));
+  }
+
+  function sendAction(action) {
+    if (activeSocket?.readyState !== WebSocket.OPEN || !roomState) {
+      setFeedback(roomFeedback, 'Connection unavailable. Rejoin the room to continue.', true);
+      return;
+    }
+    setFeedback(roomFeedback, '');
+    activeSocket.send(JSON.stringify(action));
+  }
+
+  for (const value of ['0', '1', '2', '3', '5', '8', '13', '21', '?']) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = value;
+    button.setAttribute('aria-label', `Estimate ${value}`);
+    button.addEventListener('click', () => sendAction({ type: 'vote', value }));
+    voteDeck.append(button);
+  }
+  revealVotes.addEventListener('click', () => sendAction({ type: 'reveal' }));
+  resetVotes.addEventListener('click', () => sendAction({ type: 'reset' }));
+  reconnect.addEventListener('click', () => {
+    connectToRoom(roomConnection.roomId, roomConnection.name, roomFeedback);
+  });
+
+  function setFeedback(element, message, isError = false) {
+    element.textContent = message;
+    element.dataset.state = isError ? 'error' : 'info';
+    element.hidden = message.length === 0;
+  }
+
+  function setFormsDisabled(disabled) {
+    createMode.disabled = disabled;
+    joinMode.disabled = disabled;
+    for (const form of [createForm, joinForm]) {
+      form.querySelector('button[type="submit"]').disabled = disabled;
+    }
+  }
+
+  function validateName(input, feedback) {
+    const name = input.value.trim();
+    if (name.length < 1 || name.length > 32) {
+      setFeedback(feedback, 'Enter a display name between 1 and 32 characters. Spaces at the beginning and end are ignored.', true);
+      input.focus();
+      return null;
+    }
+    return name;
+  }
+
+  function normalizeRoomCode(value) {
+    const roomId = value.trim().toLowerCase();
+    if (roomId.length > 128 || !roomPattern.test(roomId)) return null;
+    return roomId;
+  }
+
+  function createRoomCode() {
+    if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') return null;
+
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    function segment() {
+      const characters = [];
+      while (characters.length < 4) {
+        const bytes = new Uint8Array(8);
+        window.crypto.getRandomValues(bytes);
+        for (const byte of bytes) {
+          if (byte >= 252) continue;
+          characters.push(alphabet[byte % alphabet.length]);
+          if (characters.length === 4) break;
+        }
+      }
+      return characters.join('');
+    }
+    return `${segment()}-${segment()}`;
+  }
+
+  function showRoom(roomId, userId, state) {
+    const entering = roomPanel.hidden;
+    roomState = state;
+    currentUserId = userId;
+    boarding.hidden = true;
+    roomPanel.hidden = false;
+    roomCodeOutput.textContent = roomId;
+    roomRole.textContent = state.hostId === userId
+      ? 'You are the host (captain). Reveal estimates when your crew is ready.'
+      : 'You are on the crew. The host controls reveal and reset.';
+    const me = state.users.find(user => user.id === userId);
+    playerName.textContent = `On the bridge: ${me.name}`;
+    roundStatus.textContent = state.revealed
+      ? 'Estimates revealed. Voting is locked until the host resets.'
+      : me.hasVoted
+        ? 'Estimate received. You can change it until the host reveals. Values remain private.'
+        : 'Choose your estimate. Values stay private until the host reveals.';
+    const entries = state.users.map(user => {
+      const item = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'crew-name';
+      name.textContent = `${user.name}${user.id === userId ? ' (you)' : ''}${user.id === state.hostId ? ' · Host' : ''}`;
+      const status = document.createElement('span');
+      status.className = 'vote-status';
+      status.textContent = state.revealed
+        ? (state.votes[user.id] ?? 'No vote')
+        : (user.hasVoted ? 'Voted' : 'Thinking');
+      item.append(name, status);
+      return item;
+    });
+    crew.replaceChildren(...entries);
+    updateControls();
+    if (entering) document.querySelector('#room-heading').focus();
+
+    const invitation = new URL(window.location.href);
+    invitation.searchParams.set('room', roomId);
+    roomLink.href = invitation.toString();
+    roomLink.textContent = invitation.toString();
+    setFeedback(roomFeedback, '');
+  }
+
+  function connectToRoom(roomId, name, feedback) {
+    if (activeSocket) activeSocket.close();
+    activeSocket = null;
+    roomState = null;
+    currentUserId = null;
+    roomConnection = { roomId, name };
+    reconnect.hidden = true;
+    updateControls();
+    setFormsDisabled(true);
+    setFeedback(roomFeedback, '');
+    setFeedback(feedback, 'Opening a channel to the bridge… The service may take a moment to wake up.');
+
+    const endpoint = new URL(backendEndpoint);
+    endpoint.searchParams.set('room', roomId);
+    endpoint.searchParams.set('name', name);
+
+    let socket;
+    try {
+      socket = new WebSocket(endpoint.toString());
+    } catch {
+      setFormsDisabled(false);
+      setFeedback(feedback, 'Could not start the room connection. Check your browser and try again.', true);
+      reconnect.hidden = roomPanel.hidden;
+      return;
+    }
+
+    activeSocket = socket;
+    let userId = null;
+    let connected = false;
+    let failureReported = false;
+    const connectionTimeout = window.setTimeout(() => {
+      reportError('The room service took too long to respond. Please try again.');
+      socket.close();
+    }, 60000);
+
+    function reportError(message) {
+      if (activeSocket !== socket) return;
+      if (connected) {
+        setFeedback(roomFeedback, message, true);
+      } else {
+        failureReported = true;
+        setFormsDisabled(false);
+        setFeedback(feedback, message, true);
+      }
+    }
+
+    socket.addEventListener('message', event => {
+      if (activeSocket !== socket) return;
+
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch {
+        reportError('The room service sent an unreadable response. Please try again.');
+        socket.close();
+        return;
+      }
+
+      if (!message || typeof message.type !== 'string') {
+        reportError('The room service sent an invalid response. Please try again.');
+        socket.close();
+        return;
+      }
+
+      if (message.type === 'welcome') {
+        if (typeof message.userId !== 'string' || message.userId.length === 0) {
+          reportError('The room service could not confirm your place in the room. Please try again.');
+          socket.close();
+          return;
+        }
+        userId = message.userId;
+        return;
+      }
+
+      if (message.type === 'state') {
+        if (!userId || typeof message.hostId !== 'string' ||
+            typeof message.revealed !== 'boolean' || !Array.isArray(message.users) ||
+            !message.users.every(user => user && typeof user.id === 'string' &&
+              typeof user.name === 'string' && typeof user.hasVoted === 'boolean') ||
+            !message.users.some(user => user.id === userId) ||
+            (message.revealed && (!message.votes || typeof message.votes !== 'object' ||
+              Array.isArray(message.votes) || !Object.values(message.votes).every(value => typeof value === 'string')))) {
+          reportError('The room service could not confirm your place in the room. Please try again.');
+          socket.close();
+          return;
+        }
+        connected = true;
+        window.clearTimeout(connectionTimeout);
+        setFormsDisabled(false);
+        showRoom(roomId, userId, message);
+        return;
+      }
+
+      if (message.type === 'error') {
+        const errorMessage = typeof message.message === 'string' && message.message.length > 0
+          ? message.message
+          : 'The room service could not complete the request.';
+        reportError(errorMessage);
+        return;
+      }
+
+      reportError('The room service sent an unsupported response. Please try again.');
+      socket.close();
+    });
+
+    socket.addEventListener('error', () => {
+      if (!connected) reportError('Could not connect to the room. Check the room details and try again.');
+    });
+
+    socket.addEventListener('close', () => {
+      window.clearTimeout(connectionTimeout);
+      if (activeSocket !== socket) return;
+      roomState = null;
+      updateControls();
+      reconnect.hidden = roomPanel.hidden;
+      if (!connected && !failureReported) {
+        reportError('Could not join the room. Check your connection and try again.');
+      } else if (connected) {
+        setFeedback(roomFeedback, 'Connection lost. The manifest above is no longer live. Rejoining creates a new session; your previous vote and host role are not restored.', true);
+      }
+    });
+  }
+
+  createForm.addEventListener('submit', event => {
+    event.preventDefault();
+    setFeedback(createFeedback, '');
+    const name = validateName(createName, createFeedback);
+    if (!name) return;
+
+    const roomId = createRoomCode();
+    if (!roomId) {
+      setFeedback(createFeedback, 'This browser could not generate a secure room code. Try a modern browser.', true);
+      return;
+    }
+    connectToRoom(roomId, name, createFeedback);
+  });
+
+  joinForm.addEventListener('submit', event => {
+    event.preventDefault();
+    setFeedback(joinFeedback, '');
+    const name = validateName(joinName, joinFeedback);
+    if (!name) return;
+
+    const roomId = normalizeRoomCode(roomCodeInput.value);
+    if (!roomId) {
+      setFeedback(joinFeedback, 'Enter a valid room code using lowercase letters, numbers, and hyphens.', true);
+      roomCodeInput.focus();
+      return;
+    }
+    connectToRoom(roomId, name, joinFeedback);
+  });
+
+  for (const input of [createName, roomCodeInput, joinName]) {
+    input.addEventListener('input', () => {
+      const feedback = input === createName ? createFeedback : joinFeedback;
+      if (feedback.dataset.state === 'error') setFeedback(feedback, '');
+    });
+  }
+
+  const invitationRoom = new URLSearchParams(window.location.search).get('room');
+  if (invitationRoom !== null) {
+    setEntryMode(true);
+    roomCodeInput.value = invitationRoom;
+    if (normalizeRoomCode(invitationRoom)) {
+      setFeedback(joinFeedback, 'Invitation link ready. Enter your display name to join.');
+    } else {
+      setFeedback(joinFeedback, 'This invitation link contains an invalid room code.', true);
+    }
+  }
+</script>
+</body>
+</html>

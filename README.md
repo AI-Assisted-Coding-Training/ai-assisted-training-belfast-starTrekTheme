@@ -2,6 +2,10 @@
 
 A web application for agile estimation. Team members join a shared room, vote privately on a work item, reveal the votes together and agree on an estimate.
 
+The MVP uses a Star Trek-inspired command-deck layout: a dark LCARS side rail, an original inline starship illustration, and a single boarding console with **Create a room** and **Join the crew** modes. Enter a display name to board; the separate playing screen displays your name alongside estimate cards and a crew manifest. Choose a Fibonacci estimate (or `?`), change it before reveal, and let the current host reveal or reset the round. Individual estimates are shown only after reveal. On smaller screens the side rail is removed and the console and playing areas stack vertically.
+
+Open `index.html` directly in a modern browser to play. An internet connection and the documented WebSocket service are required; there is no offline/demo backend. Share the invitation link from a hosted copy of the page, or share the room code when opening local files. If disconnected, use **Rejoin room as a new session**; names can be reused, but votes and host ownership are not restored.
+
 ## Overview
 
 - **Frontend** — this repository. A static web application, deployed to GitHub Pages.
@@ -18,7 +22,7 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 ## Getting started
 
-1. Clone the repository.
+1. Clone [the Star Trek repository](https://github.com/AI-Assisted-Coding-Training/ai-assisted-training-belfast-starTrekTheme).
 2. Open it in VS Code.
 3. Open Copilot Chat and start working with the agent.
 
@@ -26,15 +30,20 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 | Path | Contents |
 |---|---|
+| `index.html` | Self-contained room creation, joining, crew manifest, voting and host controls. |
+| `.github/workflows/pages.yml` | GitHub Pages deployment workflow |
 | `docs/` | Project documentation, including the [API contract](docs/api-contract.md) |
 | `.agents/skills/` | Agent skills |
 | `AGENTS.md` | Instructions for AI agents working in this repository |
 
 ## Deployment
 
-The application is built as a static site and deployed to GitHub Pages.
+Every push to `main` publishes only `index.html` to GitHub Pages for this repository. Find the deployment URL in **Settings → Pages**. No build step is needed.
+
+Set **Settings → Pages → Source** to **GitHub Actions**. To redeploy manually, select **Actions → Deploy to GitHub Pages → Run workflow** and choose `main`. Other branches cannot deploy through this workflow.
 
 ## How we work
 
 - Build the entire application as a single HTML file containing all HTML, CSS, and JavaScript.
 - Do not use frameworks (such as React), build systems, bundlers, or preprocessors — use plain HTML, CSS, and vanilla JavaScript only.
+- Work one Story per branch and pull request. Ask the agent to run the `pull-request-workflow` skill to go from branch to merged PR.
