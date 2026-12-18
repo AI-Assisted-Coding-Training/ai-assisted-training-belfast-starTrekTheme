@@ -6,7 +6,7 @@ The MVP uses a Star Trek-inspired command-deck layout: a dark LCARS side rail, a
 
 Open `index.html` directly in a modern browser to play. An internet connection and the documented WebSocket service are required; there is no offline/demo backend. Share the invitation link from a hosted copy of the page, or share the room code when opening local files. If disconnected, use **Rejoin room as a new session**; names can be reused, but votes and host ownership are not restored.
 
-Choosing **13** fires a rocket into the number, briefly smashing it before it reappears. Once the animation finishes, the impact star disappears and a gold border marks 13 as selected until you choose another estimate or the round resets. This effect is visible only to the person choosing the estimate, does not delay voting, and is skipped when reduced motion is enabled; the selection border still appears.
+A gold border marks your selected estimate on any card, moving when you choose another estimate and clearing when the round resets. Only **13** fires a rocket into the number, briefly smashing it before it reappears. Once the animation finishes, the impact star disappears and the selection border appears. These effects are visible only to the person choosing the estimate and do not delay voting. The rocket animation is skipped when reduced motion is enabled; the selection border still appears.
 
 ## Overview
 
