@@ -6,6 +6,8 @@ The MVP uses a Star Trek-inspired command-deck layout: a dark LCARS side rail, a
 
 Open `index.html` directly in a modern browser to play. An internet connection and the documented WebSocket service are required; there is no offline/demo backend. Share the invitation link from a hosted copy of the page, or share the room code when opening local files. If disconnected, use **Rejoin room as a new session**; names can be reused, but votes and host ownership are not restored.
 
+Select **Show join QR code** beside the room invitation link to let participants scan with their phone's camera. The QR opens the existing joining screen with the room code filled in; participants still enter their display name before joining. QR codes are generated locally, without an external service, and require a hosted HTTPS page. Local files and HTTP pages show an explanation instead of a QR; unusually long links also show an error. The room code and invitation link remain available as alternatives. Close the panel with **Close QR code** or Escape; keyboard focus returns to the opening button.
+
 Select **Starfleet Planning Poker** in the top-left corner to leave the room and return to the front page.
 
 A gold border marks your selected estimate on any card, moving when you choose another estimate and clearing when the round resets. Only **13** fires a rocket into the number, briefly smashing it before it reappears. Once the animation finishes, the impact star disappears and the selection border appears. These effects are visible only to the person choosing the estimate and do not delay voting. The rocket animation is skipped when reduced motion is enabled; the selection border still appears.
